@@ -16,8 +16,8 @@ faucibus felis. Integer pharetra est nunc, nec pretium nunc pretium ac.</p>
         </aside> 
     </section> 
     <footer> 
-        <p>&copy; 2021 - Universitas Pelita Bangsa</p> 
+        <p>&copy; 2026 - Universitas Pelita Bangsa</p> 
     </footer> 
     </div> 
 </body> 
-</html> 
+</html>  

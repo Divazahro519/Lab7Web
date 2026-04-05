@@ -5,7 +5,7 @@
 2. Mahasiswa mampu memahami konsep darae MVC.
 3. Mahasiswa mampu membuat program sederhana menggunakan Framework Codeigniter4.
 
-## Langkah - langkah Prakyikum
+## Langkah - langkah Praktikum
 ### 1. Persiapan Server Requirements
 Sebelum memulai, pastikan perangkat lunak pendukung sudah sesuai dengan standar minimum agar farmework dapat berjalan:
 1. Versi PHP: Gunakan versi 8.2 atau yang lebih baru.
@@ -548,3 +548,667 @@ Kemudian ubah file app/view/about.php
 Selanjutnya refresh tampilan pada alamat http://localhost:8080/about 
 
 <img src="img/16.png" width="450"> 
+
+# Praktikum 2: Framework Lanjutan (CRUD)
+
+## Tujuan 
+1. Mahasiswa mampu memahami konsep dasar Model.
+2. Mahasiswa mampu memahami konsep dasar CRUD.
+3. mahasiswa mampu membuat program sederhana menggunakan Frameowrk Codeigniter4.
+
+## Langkah - langkah Praktikum
+### 1. Membuat Database dan Tabel
+```
+CREATE DATABASE lab_ci4; 
+
+CREATE TABLE artikel ( 
+    id INT(11) auto_increment, 
+    judul VARCHAR(200) NOT NULL, 
+    isi TEXT, 
+    gambar VARCHAR(200), 
+    status TINYINT(1) DEFAULT 0, 
+    slug VARCHAR(200), 
+    PRIMARY KEY(id) 
+);
+```
+
+### 2. Konfigurasi koneksi database
+Pada praktikum ini kita gunakan konfigurasi pada file .env.
+
+<img src="img/p2.png" width="450"> 
+
+### 3. Membuat Model 
+Selanjutnya adalah membuat model untuk memproses data Artikel. BUat file baru pada ditektori **app/Models** dengan nama **ArtikelModel.php**
+```php
+<?php 
+ 
+namespace App\Models; 
+ 
+use CodeIgniter\Model; 
+ 
+class ArtikelModel extends Model 
+{ 
+    protected $table = 'artikel'; 
+    protected $primaryKey = 'id'; 
+    protected $useAutoIncrement = true; 
+    protected $allowedFields = ['judul', 'isi', 'status', 'slug', 
+'gambar']; 
+ 
+} 
+```
+
+### 4. Membuat Controller
+BUat Controller baru dengna nama **Artikel.php** pada ditekrori **app/Controllers**.
+```php
+<?php 
+ 
+namespace App\Controllers; 
+ 
+use App\Models\ArtikelModel; 
+ 
+class Artikel extends BaseController 
+{ 
+    public function index()  
+    { 
+        $title = 'Daftar Artikel'; 
+        $model = new ArtikelModel(); 
+        $artikel = $model->findAll(); 
+        return view('artikel/index', compact('artikel', 'title')); 
+    } 
+}    
+```
+
+### 5. Membuat View
+Buat direktori baru dengan nama **artikel** pada direktori **app/views**, kemudian buat file baru 
+dengan nama **index.php**.  
+```php
+<?= $this->include('template/header'); ?> 
+
+<?php if($artikel): foreach($artikel as $row): ?> 
+<article class="entry"> 
+    <h2<a href="<?= base_url('/artikel/' . $row['slug']);?>"><?= 
+$row['judul']; ?></a> 
+</h2> 
+    <img src="<?= base_url('/gambar/' . $row['gambar']);?>" alt="<?= 
+$row['judul']; ?>"> 
+    <p><?= substr($row['isi'], 0, 200); ?></p> 
+</article> 
+<hr class="divider" /> 
+<?php  endforeach; else: ?> 
+<article class="entry"> 
+    <h2>Belum ada data.</h2> 
+</article> 
+<?php endif; ?> 
+
+<?= $this->include('template/footer'); ?> 
+```
+Selanjutnya buka browser kembali, dengan mengakses urs http://localhost:8080/artikel  
+
+<img src="img/p1.png" width="450"> 
+
+Belum ada data yang diampilkan. Kemudian coba tambahkan beberapa data pada database agar dapat ditampilkan datanya. 
+```
+INSERT INTO artikel (judul, isi, slug) VALUE  
+('Artikel pertama', 'Lorem Ipsum adalah contoh teks atau dummy dalam industri percetakan dan penataan huruf atau typesetting. Lorem Ipsum telah menjadi standar contoh teks sejak tahun 1500an, saat seorang tukang cetak yang tidak dikenal mengambil sebuah kumpulan teks dan mengacaknya untuk menjadi sebuah buku contoh huruf.', 'artikel-pertama'),  
+('Artikel kedua', 'Tidak seperti anggapan banyak orang, Lorem Ipsum 
+bukanlah teks-teks yang diacak. Ia berakar dari sebuah naskah sastra latin klasik dari era 45 sebelum masehi, hingga bisa dipastikan usianya telah mencapai lebih dari 2000 tahun.', 'artikel-kedua'); 
+```
+Refresh kembali browser
+
+<img src="img/p4.png" width="450"> 
+
+### 6. Membuat Tampilan DEtail Artikel
+Tampilan pada saat judul berita di klik maka akan diarahkan ke halaman yang berbeda. Tambahkan fungsi baru pada **Controller Artikel** dengan nama **view()**. 
+```php
+    public function view($slug) 
+    { 
+        $model = new ArtikelModel(); 
+        $artikel = $model->where([ 
+            'slug' => $slug 
+        ])->first(); 
+ 
+        // Menampilkan error apabila data tidak ada. 
+        if (!$artikel)  
+        { 
+            throw PageNotFoundException::forPageNotFound(); 
+        } 
+ 
+        $title = $artikel['judul']; 
+        return view('artikel/detail', compact('artikel', 'title')); 
+    } 
+```
+
+### 7. Membuat View Detail
+ Buat view baru untuk halaman detail dengan nama **app/views/artikel/detail.php**. 
+ ```php
+<?= $this->include('template/header'); ?> 
+
+<article class="entry"> 
+    <h2><?= $artikel['judul']; ?></h2> 
+    <img src="<?= base_url('/gambar/' . $artikel['gambar']);?>" alt="<?= $artikel['judul']; ?>"> 
+    <p><?= $row['isi']; ?></p> 
+</article> 
+
+<?= $this->include('template/footer'); ?> 
+ ```
+
+ ### 7. Membuat Routing Untuk Artikel Detail
+ Buka Kembali file **app/config/Routes.php**, kemudian tambahkan routing untuk artikel detail. 
+```php
+$routes->get('/artikel/(:any)', 'Artikel::view/$1'); 
+```
+
+<img src="img/p3.png" width="450">
+
+### 8. Membuat Menu Admin
+Menu admin adalah untuk proses CRUD data artikel. Buat method baru pada **Controller Artikel** dengan nama **admin_index()**.  
+```php
+    public function admin_index()  
+    { 
+        $title = 'Daftar Artikel'; 
+        $model = new ArtikelModel(); 
+        $artikel = $model->findAll(); 
+        return view('artikel/admin_index', compact('artikel', 'title')); 
+    } 
+```
+Selanjutnya buat view untuk tampilan admin dengan nama **admin_index.php** 
+```php
+<?= $this->include('template/admin_header'); ?> 
+ 
+<table class="table"> 
+    <thead> 
+        <tr> 
+            <th>ID</th> 
+            <th>Judul</th> 
+            <th>Status</th> 
+            <th>AKsi</th> 
+        </tr> 
+    </thead> 
+    <tbody> 
+    <?php if($artikel): foreach($artikel as $row): ?> 
+    <tr> 
+        <td><?= $row['id']; ?></td> 
+        <td> 
+            <b><?= $row['judul']; ?></b> 
+            <p><small><?= substr($row['isi'], 0, 50); ?></small></p> 
+        </td> 
+        <td><?= $row['status']; ?></td> 
+        <td> 
+            <a class="btn" href="<?= base_url('/admin/artikel/edit/' . 
+$row['id']);?>">Ubah</a> 
+            <a class="btn btn-danger" onclick="return confirm('Yakin 
+menghapus data?');" href="<?= base_url('/admin/artikel/delete/' . 
+$row['id']);?>">Hapus</a> 
+        </td> 
+    </tr> 
+    <?php  endforeach; else: ?> 
+    <tr> 
+        <td colspan="4">Belum ada data.</td> 
+    </tr> 
+    <?php endif; ?> 
+    </tbody> 
+    <tfoot> 
+        <tr> 
+            <th>ID</th> 
+            <th>Judul</th> 
+            <th>Status</th> 
+            <th>AKsi</th> 
+        </tr> 
+    </tfoot> 
+</table> 
+ 
+<?= $this->include('template/admin_footer'); ?> 
+```
+Tambahkan routing untuk menu admin seperti berikut:
+```php
+$routes->group('admin', function($routes) { 
+    $routes->get('artikel', 'Artikel::admin_index'); 
+    $routes->add('artikel/add', 'Artikel::add'); 
+    $routes->add('artikel/edit/(:any)', 'Artikel::edit/$1'); 
+    $routes->get('artikel/delete/(:any)', 'Artikel::delete/$1'); 
+});
+```
+Akses meni admin dengan url http://localhost:8080/admin/artikel  
+
+<img src="img/p5.png" width="450">
+
+### 9. Menambahkan Data Artikel
+Tambahkan fungsi/method baru pada **Controller Artikel** dengan nama **add()**. 
+```php
+    public function add()  
+    { 
+        // validasi data. 
+        $validation =  \Config\Services::validation(); 
+        $validation->setRules(['judul' => 'required']); 
+        $isDataValid = $validation->withRequest($this->request)->run();
+
+        if ($isDataValid) 
+        { 
+            $artikel = new ArtikelModel(); 
+            $artikel->insert([ 
+                'judul' => $this->request->getPost('judul'), 
+                'isi' => $this->request->getPost('isi'), 
+                'slug' => url_title($this->request->getPost('judul')), 
+            ]); 
+            return redirect('admin/artikel'); 
+        } 
+        $title = "Tambah Artikel"; 
+        return view('artikel/form_add', compact('title'));  
+    } 
+```
+Kemudian buat vies untuk from tambah dengan nama **form_add.php**
+```php
+<?= $this->include('template/admin_header'); ?> 
+
+<h2><?= $title; ?></h2> 
+<form action="" method="post"> 
+    <p> 
+        <input type="text" name="judul"> 
+    </p> 
+    <p> 
+        <textarea name="isi" cols="50" rows="10"></textarea> 
+    </p> 
+    <p><input type="submit" value="Kirim" class="btn btn-large"></p> 
+</form>
+
+<?= $this->include('template/admin_footer'); ?> 
+```
+
+<img src="img/p6.png" width="450">
+
+### 10. Mengubah Data
+Tambahkan fungsi/method baru pada **Controller Artikel** dengan nama **edit()**. 
+```php
+    public function edit($id)  
+    { 
+        $artikel = new ArtikelModel(); 
+ 
+        // validasi data. 
+        $validation =  \Config\Services::validation(); 
+        $validation->setRules(['judul' => 'required']); 
+        $isDataValid = $validation->withRequest($this->request)->run(); 
+ 
+        if ($isDataValid) 
+        { 
+            $artikel->update($id, [ 
+                'judul' => $this->request->getPost('judul'), 
+                'isi' => $this->request->getPost('isi'), 
+            ]); 
+            return redirect('admin/artikel'); 
+        } 
+ 
+        // ambil data lama 
+        $data = $artikel->where('id', $id)->first(); 
+        $title = "Edit Artikel"; 
+        return view('artikel/form_edit', compact('title', 'data')); 
+    } 
+```
+Kemudian buat view untuk form tambah dengan nama **form_edit.php**
+```php
+<?= $this->include('template/admin_header'); ?> 
+ 
+<h2><?= $title; ?></h2> 
+<form action="" method="post"> 
+    <p> 
+        <input type="text" name="judul" value="<?= $data['judul'];?>" > 
+    </p> 
+    <p> 
+        <textarea name="isi" cols="50" rows="10"><?= 
+$data['isi'];?></textarea> 
+    </p> 
+    <p><input type="submit" value="Kirim" class="btn btn-large"></p> 
+</form> 
+ 
+<?= $this->include('template/admin_footer'); ?> 
+```
+
+<img src="img/p7.png" width="450">
+
+
+### 11. Menghapus Data
+Tambahkan fungsi/method baru pada **Controller Artikel** dengan nama **delete()**.
+```php
+    public function delete($id)  
+    { 
+        $artikel = new ArtikelModel(); 
+        $artikel->delete($id); 
+        return redirect('admin/artikel'); 
+    } 
+```
+
+# Praktikum 3: View Layout dan View Cell
+
+## Tujuan 
+Setelah menyelesaikan praktikum ini, mahasiswa diharapkan dapat: 
+1. Memahami konsep View Layout di CodeIgniter 4. 
+2. Menggunakan View Layout untuk membuat template tampilan. 
+3. Memahami dan mengimplementasikan View Cell dalam CodeIgniter 4. 
+4. Menggunakan View Cell untuk memanggil komponen UI secara modular. 
+
+## Langkah - langkah Praktikum
+### 1. Membuat Layput Utama
+Buat folder **layout** di dalam **app/Views/**
+BUat file **main.php** di dalam folder **layout** dengan kode berikut:
+```html
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title><?= $title ?? 'Portal Berita' ?></title>
+    <link rel="stylesheet" href="<?= base_url('/style.css');?>">
+</head>
+<body>
+    <div id="container">
+        <header><h1>Layout Sederhana</h1></header>
+        <nav>
+            <a href="<?= base_url('/'); ?>">Home</a>
+            <a href="<?= base_url('/artikel'); ?>">Artikel</a>
+        </nav>
+        <section id="wrapper">
+            <section id="main">
+                <?= $this->renderSection('content') ?> 
+            </section>
+            <aside id="sidebar">
+                <?= view_cell('\App\Cells\ArtikelTerkini::render') ?>
+                
+                <div class="widget-box">
+                    <h3 class="title">Widget Header</h3>
+                    <p>Isi widget lainnya...</p>
+                </div>
+            </aside>
+        </section>
+        <footer><p>&copy; 2026 Universitas Pelita Bangsa</p></footer>
+    </div>
+</body>
+</html>
+```
+
+### 2. Modifikasi File View
+Ubah **app/Views/home.php** agar sesuai dengan layout baru:
+```php
+<?= $this->extend('layout/main') ?> 
+ 
+<?= $this->section('content') ?> 
+ 
+<h1><?= $title; ?></h1>  
+<hr>  
+<p><?= $content; ?></p>  
+ 
+<?= $this->endSection() ?> 
+```
+Sesuaikan juga untuk halaman lainnya yang ingin menggunakan format layout yang baru.
+
+### 3. Menampilkan Data Dinamis dengan Views Cell
+View Cell adalah fitur yang memungkinkan pemanggilan tampilan dalam bentuk komponen yang dapat digunakan ulang. Cocok digunakan untuk elemen-elemen yang sering muncul di berbagai halaman seperti sidebar, widget, atau menu navigasi. 
+### 4. Membuat Class View Cell
+Buat folder **Cells** di dalam **app/**
+BUat file **ArtikelTerkini.php** di dalam **app/Cells/** denga kode berikut:
+```php
+<?php 
+ 
+namespace App\Cells; 
+ 
+use CodeIgniter\View\Cell; 
+use App\Models\ArtikelModel; 
+ 
+class ArtikelTerkini extends Cell 
+{ 
+    public function render() 
+    { 
+        $model = new ArtikelModel(); 
+        $artikel = $model->orderBy('created_at', 'DESC')->limit(5)->findAll(); 
+         
+        return view('components/artikel_terkini', ['artikel' => $artikel]); 
+    } 
+}
+```
+
+### 5. Membuat View untuk View Cell
+Buat folder **components** di dalam **app/Views/**
+Buat file **artikel_terkini.php** di dalam **app/Views/components/** dengan kode:
+```php
+<h3>Artikel Terkini</h3> 
+<ul> 
+    <?php foreach ($artikel as $row): ?> 
+    <li><a href="<?= base_url('/artikel/' . $row['slug']) ?>"><?= 
+$row['judul'] ?></a></li> 
+    <?php endforeach; ?> 
+</ul> 
+```
+
+## Pertanyaan dan Tugas 
+• Apa manfaat utama dari penggunaan View Layout dalam pengembangan aplikasi? 
+**Jawab**
+Manfaat utama dari penggunaan View Layout dalam pengembangan aplikasi adalah meningkatkan efisiensi dan konsistensi kode melalui prinsip pengulangan komponen yang terpusat. Dengan menerapkan sistem ini, pengembang cukup membuat satu kerangka utama untuk elemen yang bersifat tetap seperti header, navigasi, dan footer, sehingga tidak perlu menuliskan kode yang sama berulang kali di setiap halaman. Selain mempercepat proses pembangunan aplikasi, struktur ini sangat memudahkan proses pemeliharaan karena setiap perubahan desain atau penambahan asset global hanya perlu dilakukan pada satu file layout induk untuk memperbarui seluruh tampilan aplikasi secara otomatis.
+
+• Jelaskan perbedaan antara View Cell dan View biasa. 
+**Jawab**
+**View Biasa** adalah komponen tampilan yang alurnya dikendalikan sepenuhnya oleh Controller. Ketika Anda mengakses sebuah URL, Controller akan mengambil data dari Model, lalu mengirimkan data tersebut ke View untuk ditampilkan. View biasa tidak bisa berdiri sendiri karena ia sangat bergantung pada instruksi dan data yang diberikan oleh Controller pendampingnya.
+**View Cell** adalah komponen UI modular yang bersifat mandiri. Berbeda dengan View biasa, View Cell memiliki logic atau kelas sendiri untuk mengambil datanya sendiri tanpa harus melalui Controller utama halaman tersebut. Hal ini memungkinkan View Cell untuk dipanggil di mana saja—seperti di dalam layout, sidebar, atau halaman lain—hanya dengan satu baris kode, tanpa perlu mengubah kode pada Controller di setiap halaman tempat ia muncul.
+
+# Praktikum 4: Framework Lanjutan (Modul Login)
+
+## Tujuan 
+1. Mahasiswa mampu memehami konsep dasar Auth dan Filter.
+2. Mahasiswa mampu memahami konsep dasar LOgin System.
+3. Mahasiswa mampu membuat modul logim menggunaka Frameworl Codeigniter 4.
+
+## Langkah - langkah Praktikum
+### 1. Membuat Tabel User
+```SQL
+CREATE TABLE user ( 
+  id INT(11) auto_increment, 
+  username VARCHAR(200) NOT NULL, 
+  useremail VARCHAR(200), 
+  userpassword VARCHAR(200), 
+  PRIMARY KEY(id) 
+); 
+```
+
+### 2. Membuat Modul User
+Selanjutnya adalah membuat Model untuk memproses data Login. Buat file baru pada direktori **app/Models** dengan nama **UserModel.php**
+
+```php
+<?php
+
+namespace App\Models;
+
+use CodeIgniter\Model;
+
+class UserModel extends Model
+{
+    protected $table = 'user';
+    protected $primaryKey = 'id';
+    protected $useAutoIncrement = true;
+    protected $allowedFields = ['username', 'useremail', 'userpassword'];
+}
+```
+
+### 3. Membuat Controller User
+Buat Controller baru dengan nama **User.php** pada direktori **app/Controllers**. Kemudian tambahkan method **index()** untuk menampilkan daftar user, dan method **login()** untuk proses login. 
+```php
+<?php
+
+namespace App\Controllers;
+
+use App\Models\UserModel;
+
+class User extends BaseController
+{
+    public function index()
+    {
+        $title = 'Daftar User';
+        $model = new UserModel();
+        $users = $model->findAll();
+        return view('user/index', compact('users', 'title'));
+    }
+
+    public function login()
+    {
+        helper(['form']);
+        $email = $this->request->getPost('email');
+        $password = $this->request->getPost('password');
+
+        if (!$email) {
+            return view('user/login');
+        }
+
+        $session = session();
+        $model = new UserModel();
+        $login = $model->where('useremail', $email)->first();
+
+        if ($login) {
+            if (password_verify($password, $login['userpassword'])) {
+
+                $session->set([
+                    'user_id' => $login['id'],
+                    'user_name' => $login['username'],
+                    'user_email' => $login['useremail'],
+                    'logged_in' => TRUE,
+                ]);
+
+                return redirect()->to('/admin/artikel');
+            } else {
+                $session->setFlashdata("flash_msg", "Password salah.");
+                return redirect()->to('/user/login');
+            }
+        } else {
+            $session->setFlashdata("flash_msg", "Email tidak terdaftar.");
+            return redirect()->to('/user/login');
+        }
+    }
+
+    public function logout()
+    {
+        session()->destroy();
+        return redirect()->to('/user/login');
+    }
+}
+```
+
+### 4. Membuat View Login
+Buat direktori baru dengan nama **user** pada direktori **app/views**, kemudian buat file baru dengan nama **login.php**.  
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Login</title>
+    <link rel="stylesheet" href="<?= base_url('style.css'); ?>">
+</head>
+<body>
+
+<div id="login-wrapper">
+    <h1>Sign In</h1>
+
+    <?php if(session()->getFlashdata('flash_msg')): ?>
+        <div class="alert">
+            <?= session()->getFlashdata('flash_msg') ?>
+        </div>
+    <?php endif; ?>
+
+    <form method="post">
+        <label>Email</label>
+        <input type="email" name="email" class="form-control" required>
+
+        <label>Password</label>
+        <input type="password" name="password" class="form-control" required>
+
+        <button type="submit" class="btn">Login</button>
+    </form>
+</div>
+
+</body>
+</html>
+```
+
+### 5. Membuat Database Seeder
+Untuk membuat database seeder untuk label user. Buka CLI, kemudia tulis perintah berikut;
+```
+php spark make:seeder UserSeeder
+```
+Selanjutnya, buka file **UserSeeder.php** yang berada di lokasi direktori **/app/Database/Seeds/UserSeeder.php** kemudian isi dengann kode berikut:
+```php
+<?php
+
+namespace App\Database\Seeds;
+
+use CodeIgniter\Database\Seeder;
+
+class UserSeeder extends Seeder
+{
+    public function run()
+    {
+        $model = model('UserModel');
+
+        $model->insert([
+            'username' => 'admin',
+            'useremail' => 'admin@email.com',
+            'userpassword' => password_hash('admin123', PASSWORD_DEFAULT),
+        ]);
+    }
+}
+```
+Selanjutnya buka kembali CLI dan ketik perintah berikut:
+```
+php spark db:seed UserSeeder
+```
+
+<img src="img/p8.png" width="450">
+
+### 6. Uji Coba Login
+Selanjutnya buka url http://localhost:8080/user/login seperti berikut:
+
+<img src="img/p9.png" width="450">
+
+### 6. Menambahkan Auth Filter 
+Selanjutnya membuat filterr untuk halaman admin. Buat file dengan nama **Auth.php** pada direktori **app/Filters**.
+```php
+<?php
+
+namespace App\Filters;
+
+use CodeIgniter\Filters\FilterInterface;
+use CodeIgniter\HTTP\RequestInterface;
+use CodeIgniter\HTTP\ResponseInterface;
+
+class Auth implements FilterInterface
+{
+    public function before(RequestInterface $request, $arguments = null)
+    {
+        if (!session()->get('logged_in')) {
+            return redirect()->to('/user/login');
+        }
+    }
+
+    public function after(RequestInterface $request, ResponseInterface $response, $arguments = null)
+    {
+    }
+}
+```
+Selanjutnya buka file **app/Config/Filters.php**
+```php
+'auth' => \App\Filters\Auth::class,  
+```
+
+<img src="img/p10.png" width="450">
+
+Selanjutnya buka file **app/Config/Routes.php** dan sesuaikan kodenya.
+
+<img src="img/p11.png" width="450">
+
+### 7. Percobaan Akses Menu Admin
+Buka url dengan alamat http://localhost:8080/admin/artikel ketika alamat tersebut diakses maka, akan dimunculkan halaman login.
+
+<img src="img/p12.png" width="450">
+
+### 8. Fungsi LOgout
+Tambahkan method logout pada Controller User seperti berikut:
+```php
+public function logout()
+{
+    session()->destroy();
+    return redirect()->to('/user/login');
+}
+```
