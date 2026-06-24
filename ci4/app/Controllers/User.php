@@ -6,52 +6,90 @@ use App\Models\UserModel;
 
 class User extends BaseController
 {
-    public function index()
-    {
-        $title = 'Daftar User';
-        $model = new UserModel();
-        $users = $model->findAll();
-        return view('user/index', compact('users', 'title'));
-    }
-
+    // == PROSES LOGIN ==
     public function login()
     {
-        helper(['form']);
-        $email = $this->request->getPost('email');
-        $password = $this->request->getPost('password');
-
-        if (!$email) {
-            return view('user/login');
-        }
-
         $session = session();
-        $model = new UserModel();
-        $login = $model->where('useremail', $email)->first();
+        $data = [];
 
-        if ($login) {
-            if (password_verify($password, $login['userpassword'])) {
+        if ($this->request->is('post')) {
+            
+            $userModel = new UserModel();
+            $emailInput = $this->request->getPost('email');
+            $passwordInput = $this->request->getPost('password');
 
-                $session->set([
-                    'user_id' => $login['id'],
-                    'user_name' => $login['username'],
-                    'user_email' => $login['useremail'],
-                    'logged_in' => TRUE,
-                ]);
+            // Tetap mencari berdasarkan kolom: useremail
+            $user = $userModel->where('useremail', $emailInput)->first();
 
-                return redirect()->to('/admin/artikel');
+            if ($user) {
+                // Verifikasi password dari kolom: userpassword
+                if (password_verify($passwordInput, $user['userpassword'])) {
+                    
+                    // SINKRONISASI SESSION KEY DENGAN AUTH FILTER
+                    $sessionData = [
+                        'id_user'   => $user['id'],
+                        'username'  => $user['username'], 
+                        'email'     => $user['useremail'],
+                        'logged_in' => true, // <-- DIUBAH JADI logged_in AGAR DIKENALI FILTER
+                    ];
+                    $session->set($sessionData);
+
+                    // Sukses tembus, dialihkan ke halaman utama admin
+                    return redirect()->to('admin/artikel');
+
+                } else {
+                    $session->setFlashdata('error', 'Password yang Anda masukkan salah.');
+                    return redirect()->to('user/login');
+                }
             } else {
-                $session->setFlashdata("flash_msg", "Password salah.");
-                return redirect()->to('/user/login');
+                $session->setFlashdata('error', 'Email tidak terdaftar dalam sistem.');
+                return redirect()->to('user/login');
             }
-        } else {
-            $session->setFlashdata("flash_msg", "Email tidak terdaftar.");
-            return redirect()->to('/user/login');
         }
+
+        $data['title'] = "Login Administrator";
+        return view('user/login', $data);
     }
 
+    // == HALAMAN & PROSES REGISTRASI ==
+    public function register()
+    {
+        helper(['form']);
+        $data = [];
+
+        if ($this->request->is('post')) {
+            
+            $rules = [
+                'username' => 'required|alpha_numeric|min_length[3]|is_unique[user.username]',
+                'email'    => 'required|valid_email|is_unique[user.useremail]',
+                'password' => 'required|min_length[5]',
+                'confirm_password' => 'matches[password]'
+            ];
+
+            if ($this->validate($rules)) {
+                $userModel = new UserModel(); 
+                
+                $userModel->save([
+                    'username'     => $this->request->getPost('username'),
+                    'useremail'    => $this->request->getPost('email'),
+                    'userpassword' => password_hash($this->request->getPost('password'), PASSWORD_DEFAULT),
+                ]);
+
+                session()->setFlashdata('success', 'Registrasi berhasil! Silakan login.');
+                return redirect()->to('user/login');
+            } else {
+                $data['validation'] = $this->validator;
+            }
+        }
+
+        $data['title'] = "Register Admin Baru";
+        return view('user/register', $data);
+    }
+
+    // == PROSES LOGOUT ==
     public function logout()
     {
         session()->destroy();
-        return redirect()->to('/user/login');
+        return redirect()->to('user/login');
     }
 }

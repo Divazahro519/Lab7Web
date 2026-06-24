@@ -376,3 +376,35 @@ body {
     margin-bottom: 15px;
     color: #842029;
 }
+
+.pagination {
+    display: flex;
+    list-style: none;
+    padding: 0;
+    margin-top: 15px;
+}
+
+.pagination li {
+    margin-right: 5px;
+}
+
+.pagination li a,
+.pagination li span {
+    display: inline-block;
+    padding: 8px 14px;
+    text-decoration: none;
+    background: #e0e0e0; /* abu-abu */
+    color: #333;
+    border-radius: 2px;
+}
+
+/* halaman aktif (biru) */
+.pagination li.active span {
+    background: #2f6fb3;
+    color: #fff;
+}
+
+/* hover */
+.pagination li a:hover {
+    background: #cfcfcf;
+}
